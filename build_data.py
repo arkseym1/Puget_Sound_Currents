@@ -39,6 +39,8 @@ SITE_REGIONS = [  # (area id in sscofs_westpoint.REGIONS, tab name)
     ("admiralty-inlet", "Admiralty Inlet"),
     ("west-beach", "West Beach"),
     ("deception-pass", "Deception Pass"),
+    ("jetty-island", "Jetty Island"),
+    ("port-susan", "Port Susan"),
 ]
 DEPTH_FT = [10, 30, 60, 100, 200, 400, 600]
 UV_SCALE = 1000          # stored as int16 mm/s

@@ -178,6 +178,31 @@ REGIONS = {
                 ("Cornet Bay", -122.6255, 48.3975, "water"),
                 ("Fidalgo Island", -122.6380, 48.4165, "land"),
                 ("Whidbey Island", -122.6470, 48.3960, "land")]),
+    "jetty-island": dict(
+        title="Jetty Island",
+        box=(-122.380, -122.200, 47.948, 48.062),
+        ref=(-122.232, 47.995),
+        vmax=3.0,
+        labels=[("Jetty Island", -122.2275, 47.9975, "ref"),
+                ("Priest Point", -122.2335, 48.0340, "spot"),
+                ("Mission Beach", -122.2830, 48.0545, "spot"),
+                ("Clinton Ferry", -122.3505, 47.9755, "spot"),
+                ("Hat Island", -122.3170, 48.0110, "land"),
+                ("Everett", -122.2120, 47.9700, "land"),
+                ("Possession Sound", -122.2700, 47.9880, "water")]),
+    "port-susan": dict(
+        title="Port Susan",
+        box=(-122.530, -122.270, 48.040, 48.256),
+        ref=(-122.3665, 48.1375),
+        vmax=3.0,
+        labels=[("Kayak Point", -122.3665, 48.1375, "ref"),
+                ("Warm Beach", -122.3620, 48.1700, "spot"),
+                ("Camano Head", -122.3585, 48.0570, "spot"),
+                ("Camano Is. State Park", -122.4880, 48.1230, "spot"),
+                ("Stanwood", -122.3700, 48.2430, "land"),
+                ("Camano Island", -122.4700, 48.1750, "land"),
+                ("Port Susan", -122.4050, 48.1250, "water"),
+                ("Saratoga Passage", -122.4950, 48.0800, "water")]),
 }
 REGION = REGIONS["westpoint"]      # set from --region in main()
 

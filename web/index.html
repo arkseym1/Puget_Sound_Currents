@@ -365,11 +365,10 @@ function drawOverlay() {
     if (x < 0 || y < 0 || x > G.W || y > G.H) continue;
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 3;
-    if (L.kind === "buoy") {                       // navigation buoy: green dot, small label to the left
+    if (L.kind === "buoy") {                       // navigation buoy: magenta dot (not in the speed colours), label to the left
       ctx.beginPath(); ctx.arc(x, y, 6, 0, 7);
-      ctx.fillStyle = "#0b8a3a"; ctx.fill();
-      ctx.strokeStyle = "#000"; ctx.lineWidth = 3.5; ctx.stroke();   // dark ring stands out on any speed colour
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#ff2bd6"; ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 1; ctx.stroke();   // hairline edge keeps it crisp
       ctx.font = "600 12px -apple-system,system-ui,sans-serif";
       ctx.fillStyle = "#fff";
       const tw = ctx.measureText(L.name).width;

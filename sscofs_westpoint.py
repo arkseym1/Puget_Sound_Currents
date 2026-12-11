@@ -83,7 +83,7 @@ DAP_BASE = "https://opendap.co-ops.nos.noaa.gov/thredds/dodsC/NOAA/SSCOFS/MODELS
 S3_BASE = "https://noaa-nos-ofs-pds.s3.amazonaws.com/sscofs/netcdf"
 
 # Map areas. box = (lon0, lon1, lat0, lat1); ref = point where water level is
-# plotted; label kinds: "ref" (star), "spot" (dot), "buoy" (green dot), "water", "land".
+# plotted; label kinds: "ref" (star), "spot" (dot), "buoy" (magenta dot), "water", "land".
 REGIONS = {
     "westpoint": dict(
         title="West Point",
@@ -94,7 +94,7 @@ REGIONS = {
                 ("Shilshole Bay", -122.412, 47.684, "water"),
                 ("Discovery Park", -122.418, 47.657, "land"),
                 ("Puget Sound", -122.475, 47.645, "water"),
-                # West Point Lighted Buoy 1 (green, Fl G 4s), USCG Light List No. 16805:
+                # West Point Lighted Buoy 1 (green can, Fl G 4s; drawn magenta - a colour the speed scale never uses), USCG Light List No. 16805:
                 # 47-39-36.696N 122-26-28.375W
                 ("Buoy 1", -122.441215, 47.660193, "buoy")]),
     "useless-bay": dict(
@@ -166,7 +166,9 @@ REGIONS = {
                 ("Puget Sound", -122.470, 47.680, "water"),
                 ("Discovery Park", -122.414, 47.657, "land"),
                 ("Magnolia", -122.401, 47.640, "land"),
-                ("Bainbridge Island", -122.523, 47.668, "land")]),
+                ("Bainbridge Island", -122.523, 47.668, "land"),
+                # West Point Lighted Buoy 1, USCG Light List No. 16805
+                ("Buoy 1", -122.441215, 47.660193, "buoy")]),
     "deception-pass": dict(
         title="Deception Pass",
         box=(-122.672, -122.606, 48.393, 48.421),
@@ -586,9 +588,9 @@ class Renderer:
         for name, x, y, kind in REGION["labels"]:
             if lon0 < x < lon1 and lat0 < y < lat1:
                 if kind == "buoy":
-                    ax.plot(x, y, marker="o", ms=7, color="#1db954", mec="white", zorder=5)
+                    ax.plot(x, y, marker="o", ms=8, color="#ff2bd6", mec="#000", mew=0.8, zorder=5)
                     ax.annotate(name, (x, y), xytext=(-8, -3), textcoords="offset points",
-                                ha="right", color="#7dffa8", fontsize=8, weight="bold")
+                                ha="right", color="white", fontsize=8, weight="bold")
                 elif kind in ("ref", "spot"):
                     ax.plot(x, y, marker="*" if kind == "ref" else "o",
                             ms=10 if kind == "ref" else 5, color="white", mec="k", zorder=5)

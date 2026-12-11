@@ -365,14 +365,10 @@ function drawOverlay() {
     if (x < 0 || y < 0 || x > G.W || y > G.H) continue;
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 3;
-    if (L.kind === "buoy") {                       // navigation buoy: magenta dot (not in the speed colours), label to the left
-      ctx.beginPath(); ctx.arc(x, y, 6, 0, 7);
+    if (L.kind === "buoy") {                       // navigation buoy: small magenta dot (not in the speed colours), no label
+      ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7);
       ctx.fillStyle = "#ff2bd6"; ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 1; ctx.stroke();   // hairline edge keeps it crisp
-      ctx.font = "600 12px -apple-system,system-ui,sans-serif";
-      ctx.fillStyle = "#fff";
-      const tw = ctx.measureText(L.name).width;
-      ctx.fillText(L.name, x - 8 - tw < 2 ? x + 8 : x - 8 - tw, y + 4);
     } else if (L.kind === "ref" || L.kind === "spot") {
       ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2;
       ctx.beginPath();

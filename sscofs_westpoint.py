@@ -588,9 +588,7 @@ class Renderer:
         for name, x, y, kind in REGION["labels"]:
             if lon0 < x < lon1 and lat0 < y < lat1:
                 if kind == "buoy":
-                    ax.plot(x, y, marker="o", ms=8, color="#ff2bd6", mec="#000", mew=0.8, zorder=5)
-                    ax.annotate(name, (x, y), xytext=(-8, -3), textcoords="offset points",
-                                ha="right", color="white", fontsize=8, weight="bold")
+                    ax.plot(x, y, marker="o", ms=2, color="#ff2bd6", mec="none", zorder=5)
                 elif kind in ("ref", "spot"):
                     ax.plot(x, y, marker="*" if kind == "ref" else "o",
                             ms=10 if kind == "ref" else 5, color="white", mec="k", zorder=5)

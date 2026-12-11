@@ -83,7 +83,7 @@ DAP_BASE = "https://opendap.co-ops.nos.noaa.gov/thredds/dodsC/NOAA/SSCOFS/MODELS
 S3_BASE = "https://noaa-nos-ofs-pds.s3.amazonaws.com/sscofs/netcdf"
 
 # Map areas. box = (lon0, lon1, lat0, lat1); ref = point where water level is
-# plotted; label kinds: "ref" (star), "spot" (dot), "water", "land".
+# plotted; label kinds: "ref" (star), "spot" (dot), "buoy" (green dot), "water", "land".
 REGIONS = {
     "westpoint": dict(
         title="West Point",
@@ -93,7 +93,10 @@ REGIONS = {
         labels=[("West Point", -122.4357, 47.6619, "ref"),
                 ("Shilshole Bay", -122.412, 47.684, "water"),
                 ("Discovery Park", -122.418, 47.657, "land"),
-                ("Puget Sound", -122.475, 47.645, "water")]),
+                ("Puget Sound", -122.475, 47.645, "water"),
+                # West Point Lighted Buoy 1 (green, Fl G 4s), USCG Light List No. 16805:
+                # 47-39-36.696N 122-26-28.375W
+                ("Buoy 1", -122.441215, 47.660193, "buoy")]),
     "useless-bay": dict(
         title="Double Bluff / Maxwelton / Point No Point",
         box=(-122.565, -122.375, 47.890, 48.000),
@@ -582,7 +585,11 @@ class Renderer:
 
         for name, x, y, kind in REGION["labels"]:
             if lon0 < x < lon1 and lat0 < y < lat1:
-                if kind in ("ref", "spot"):
+                if kind == "buoy":
+                    ax.plot(x, y, marker="o", ms=7, color="#1db954", mec="white", zorder=5)
+                    ax.annotate(name, (x, y), xytext=(-8, -3), textcoords="offset points",
+                                ha="right", color="#7dffa8", fontsize=8, weight="bold")
+                elif kind in ("ref", "spot"):
                     ax.plot(x, y, marker="*" if kind == "ref" else "o",
                             ms=10 if kind == "ref" else 5, color="white", mec="k", zorder=5)
                     ax.annotate(name, (x, y), xytext=(6, -12), textcoords="offset points",

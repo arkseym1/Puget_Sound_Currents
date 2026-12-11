@@ -365,7 +365,16 @@ function drawOverlay() {
     if (x < 0 || y < 0 || x > G.W || y > G.H) continue;
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 3;
-    if (L.kind === "ref" || L.kind === "spot") {
+    if (L.kind === "buoy") {                       // navigation buoy: green dot, small label to the left
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, 7);
+      ctx.fillStyle = "#0b8a3a"; ctx.fill();
+      ctx.strokeStyle = "#000"; ctx.lineWidth = 3.5; ctx.stroke();   // dark ring stands out on any speed colour
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = "600 12px -apple-system,system-ui,sans-serif";
+      ctx.fillStyle = "#fff";
+      const tw = ctx.measureText(L.name).width;
+      ctx.fillText(L.name, x - 8 - tw < 2 ? x + 8 : x - 8 - tw, y + 4);
+    } else if (L.kind === "ref" || L.kind === "spot") {
       ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2;
       ctx.beginPath();
       if (L.kind === "ref") star(ctx, x, y, 7, 3); else ctx.arc(x, y, 3.5, 0, 7);

@@ -6,16 +6,16 @@ River Operational Forecast System (SSCOFS), on the model's native triangle mesh.
 
 A GitHub Actions job runs after each of NOAA's four daily model runs. It pulls the
 hourly surface currents once (today 5 AM to the end of the latest 72-hour forecast)
-and publishes compact data plus two viewer pages to GitHub Pages. The viewers blend
+and publishes compact data plus the viewer page to GitHub Pages. The viewer blends
 between model hours in the browser, so time moves smoothly.
 
 ## Recent changes (December 2026)
 
-- **Flow lines style** (`flow.html`): a second way to view the same data, alongside the
-  original (now called Classic). Long, thin lines trace the water's path, with line colour
-  and length showing speed (blue slow → red fast), on dark water. It has finer sampling,
-  smoother line paths and a sharper shoreline. A "Style" switch links the two pages.
-- **Slow water stays visible** in Flow lines: no speed cutoff, a minimum line length and
+- **New Flow lines graphics**: the white streaks over speed-coloured triangles were replaced
+  by long, thin lines that trace the water's path, with line colour and length showing speed
+  (blue slow → red fast), on dark water. It has finer sampling, smoother line paths and a
+  sharper shoreline. The old `flow.html` address now forwards to the main page.
+- **Slow water stays visible**: no speed cutoff, a minimum line length and
   brighter slow-end colours, so slack water shows gentle flow instead of blank patches.
 - **Labels never overlap**: place names are positioned automatically around their marker or
   area so they never cover another label, a marker, the scale bar or the north arrow, or
@@ -28,9 +28,9 @@ between model hours in the browser, so time moves smoothly.
 
 ## Pieces
 
-- `build_data.py` – fetches SSCOFS output and writes `site/data/*.json` and the viewers
-- `web/index.html` – the Classic viewer (canvas, no libraries)
-- `web/flow.html` – the Flow lines viewer (same data)
+- `build_data.py` – fetches SSCOFS output and writes `site/data/*.json` and the viewer
+- `web/index.html` – the viewer (canvas, no libraries)
+- `web/flow.html` – forwards the old Flow lines address to the viewer
 - `chart_depths.py` – depth lines from NOAA's nautical charts (ENC, layer DEPCNT), rebuilt
   about once a month in the GitHub build (needs GDAL's ogr2ogr). Where a detailed harbour
   chart overlaps a broader one, the detailed chart's lines are used.

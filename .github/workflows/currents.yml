@@ -30,6 +30,22 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install numpy matplotlib netCDF4 tzdata
+      # depth lines from NOAA nautical charts: rebuilt once a month (or when the area
+      # list or the script changes), otherwise taken from the cache
+      - id: month
+        run: echo "m=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - id: chartcache
+        uses: actions/cache@v4
+        with:
+          path: chart_depths.json
+          key: chart-depths-v1-${{ steps.month.outputs.m }}-${{ hashFiles('chart_depths.py', 'sscofs_westpoint.py', 'build_data.py') }}
+      - name: Chart depth lines (NOAA ENC)
+        if: steps.chartcache.outputs.cache-hit != 'true'
+        continue-on-error: true     # never block the currents update on this
+        timeout-minutes: 25
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gdal-bin
+          python chart_depths.py chart_depths.json
       - name: Build data and viewer
         run: python build_data.py
       - uses: actions/upload-pages-artifact@v5

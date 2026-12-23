@@ -416,6 +416,21 @@ function drawOverlay() {
     Object.assign(b, {name: a.L.name, kind: "text"}); taken.push(b); a.box = b;
   }
 
+  // depth lines from NOAA nautical charts, drawn faintly, no numbers
+  if (D.depthLines && D.depthLines.length) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 0.8; ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (const L of D.depthLines) {
+      for (let i = 0; i < L.length; i += 2) {
+        const x = lx(L[i]), y = ly(L[i+1]);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // draw markers and names on top
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 3;

@@ -191,6 +191,15 @@ def main():
     ddir = os.path.join(a.out, "data")
     os.makedirs(ddir, exist_ok=True)
     regions_index = []
+    # depth lines from NOAA nautical charts (made by chart_depths.py, refreshed monthly)
+    chart_lines = {}
+    cp = os.path.join(HERE, "chart_depths.json")
+    if os.path.exists(cp):
+        with open(cp) as f:
+            chart_lines = json.load(f).get("areas", {})
+        print(f"  chart depth lines for {sum(1 for v in chart_lines.values() if v)} areas")
+    else:
+        print("  no chart_depths.json - maps will have no depth lines")
     for rid, tab in SITE_REGIONS:
         if rid not in grids:
             continue
@@ -210,7 +219,7 @@ def main():
             "uvScale": UV_SCALE, "times": epochs,
             "u": q(d["u"]), "v": q(d["v"]),
             "zetaFt": [round(d["z"][k] * S.M_TO_FT, 2) for k in keep],
-            "contours": depth_contours(g),
+            "depthLines": chart_lines.get(rid, []),   # NOAA chart depth contours (no labels)
             "meshMedianM": round(g.med_edge_m),
         }
         path = os.path.join(ddir, rid + ".json")

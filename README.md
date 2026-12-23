@@ -20,3 +20,7 @@ To add an area: add it to `REGIONS` in `sscofs_westpoint.py` and to `SITE_REGION
 in `build_data.py`.
 
 Model guidance only – not for navigation.
+
+Depth lines on the maps come from NOAA's nautical charts (ENC, layer DEPCNT) via
+`chart_depths.py`, rebuilt about once a month in the GitHub build (needs GDAL's ogr2ogr).
+Where a detailed harbour chart overlaps a broader one, the detailed chart's lines are used.

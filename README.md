@@ -23,6 +23,8 @@ between model hours in the browser, so time moves smoothly.
 - **Depth lines from NOAA charts**: the model-derived depth contours and their numbers were
   removed (they were misleading, e.g. near the West Point flats). Faint, unlabelled depth
   lines now come from NOAA's nautical charts, refreshed monthly.
+- **Compact location buttons**: two rows that swipe sideways, about 40% of the old height,
+  so the tide chart fits on an iPhone screen.
 - **West Point Lighted Buoy 1**: a small magenta dot at its USCG Light List position
   (47-39-36.696N 122-26-28.375W) on the West Point and West Point–Golden Gardens maps.
 

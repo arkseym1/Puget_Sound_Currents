@@ -5,6 +5,7 @@ per hour of the timeline and writes compact data for every area, plus the
 viewer page itself.
 
     site/index.html             the viewer (copied from web/index.html)
+    site/flow.html              same data drawn as colour-coded flow lines (web/flow.html)
     site/data/regions.json      list of areas, colour scale, update time
     site/data/<area>.json       mesh, hourly currents, water level, depth contours
 
@@ -225,6 +226,7 @@ def main():
         json.dump({"regions": regions_index, "turbo": turbo, "run": run_note,
                    "updated": int(stamp.timestamp()), "stamp": stamp.strftime("%Y%m%d%H%M")}, f)
     shutil.copy(os.path.join(HERE, "web", "index.html"), os.path.join(a.out, "index.html"))
+    shutil.copy(os.path.join(HERE, "web", "flow.html"), os.path.join(a.out, "flow.html"))   # flow-line style
     print(f"Built {len(regions_index)} areas, {len(epochs)} hours")
 
 

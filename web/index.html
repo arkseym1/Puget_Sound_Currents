@@ -339,9 +339,87 @@ function ly(lat) { return (D.box[3] - lat) / (D.box[3] - D.box[2]) * G.H; }
 function drawOverlay() {
   const ctx = $("cOver").getContext("2d");
   ctx.clearRect(0, 0, G.W, G.H);
-  // depth contours (feet)
+  const W = G.W, H = G.H;
+  const FONT_PT = "600 13px -apple-system,system-ui,sans-serif";      // point names (star / dot)
+  const FONT_AREA = "italic 12px -apple-system,system-ui,sans-serif"; // bays, islands, towns
+  const FONT_DEPTH = "10px -apple-system,system-ui,sans-serif";
+  // Everything placed so far; a label only goes where it touches none of these.
+  const taken = [];
+  const hit = (b, pad) => taken.some(o => b.x0 - pad < o.x1 && o.x0 < b.x1 + pad && b.y0 - pad < o.y1 && o.y0 < b.y1 + pad);
+  const inside = b => b.x0 >= 2 && b.y0 >= 2 && b.x1 <= W - 2 && b.y1 <= H - 2;
+  const overlapArea = b => taken.reduce((s, o) =>
+    s + Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0);
+  // text box for a label drawn left-aligned with its baseline at (x, y)
+  const tbox = (x, y, w, asc) => ({x0: x, y0: y - asc, x1: x + w, y1: y + 3});
+  function place(cands, w, asc) {          // first candidate that's clear, else the least-bad one
+    let best = null, bestScore = Infinity;
+    for (const [x, y] of cands) {
+      const b = tbox(x, y, w, asc);
+      if (inside(b) && !hit(b, 2)) return b;
+      const off = Math.max(0, 2 - b.x0) + Math.max(0, b.x1 - W + 2) + Math.max(0, 2 - b.y0) + Math.max(0, b.y1 - H + 2);
+      const score = overlapArea(b) + off * 40;
+      if (score < bestScore) { bestScore = score; best = b; }
+    }
+    return best;
+  }
+
+  // scale bar and north arrow are fixed: reserve their space first
+  const mPerPx = (D.box[1] - D.box[0]) * D.k * 111320 / W;
+  const opts = [[152.4, "500 ft"], [304.8, "1000 ft"], [402.3, "¼ mi"], [804.7, "½ mi"], [1609.3, "1 mi"], [3218.7, "2 mi"]];
+  let pick = opts[0];
+  for (const o of opts) if (o[0] / mPerPx <= W * 0.28) pick = o;
+  const sLen = pick[0] / mPerPx, sx = 12, sy = H - 14;
+  taken.push({x0: sx - 2, y0: sy - 18, x1: sx + Math.max(sLen, 40) + 2, y1: sy + 3});
+
+  // markers: they mark the exact spot, so they never move
+  const pts = [], areas = [];
+  for (const L of D.labels) {
+    const x = lx(L.lon), y = ly(L.lat);
+    if (x < 0 || y < 0 || x > W || y > H) continue;
+    if (L.kind === "buoy") { taken.push({x0: x - 2.5, y0: y - 2.5, x1: x + 2.5, y1: y + 2.5, name: L.name, kind: "mark"}); continue; }
+    if (L.kind === "ref" || L.kind === "spot") {
+      const r = L.kind === "ref" ? 7.5 : 4.5;
+      taken.push({x0: x - r, y0: y - r, x1: x + r, y1: y + r, name: L.name + " (marker)", kind: "mark"});
+      pts.push({L, x, y});
+    } else areas.push({L, x, y});
+  }
+  // north arrow: top-right, unless a marker sits there (markers can't move)
+  let nx = W - 18, ny = 30;
+  for (const [cx, cy] of [[W - 18, 30], [18, 30], [W - 18, H - 46]]) {
+    const b = {x0: cx - 9, y0: cy - 16, x1: cx + 9, y1: cy + 16};
+    if (!hit(b, 3)) { nx = cx; ny = cy; break; }
+  }
+  taken.push({x0: nx - 9, y0: ny - 16, x1: nx + 9, y1: ny + 16});
+  // point names: try spots around the marker (below-right first, as before)
+  ctx.font = FONT_PT;
+  pts.sort((a, b) => (a.L.kind === "ref" ? 0 : 1) - (b.L.kind === "ref" ? 0 : 1));
+  for (const p of pts) {
+    const w = ctx.measureText(p.L.name).width, {x, y} = p, r = p.L.kind === "ref" ? 9 : 7;
+    const b = place([
+      [x + r, y + 14], [x + r, y - 6], [x - r - w, y + 14], [x - r - w, y - 6],
+      [x + r + 1, y + 4], [x - r - 1 - w, y + 4], [x - w / 2, y - r - 4], [x - w / 2, y + r + 12],
+      [x + r, y + 26], [x + r, y - 18], [x - r - w, y + 26], [x - r - w, y - 18],
+    ], w, 11);
+    Object.assign(b, {name: p.L.name, kind: "text"}); taken.push(b); p.box = b;
+  }
+  // area names (bays, islands, towns): centred on their spot, nudged if that's taken
+  ctx.font = FONT_AREA;
+  for (const a of areas) {
+    const w = ctx.measureText(a.L.name).width, x0 = a.x - w / 2, y0 = a.y;
+    const c = [[x0, y0]];
+    for (const d of [12, 24, 36, 48])
+      c.push([x0, y0 + d], [x0, y0 - d], [x0 + d * 1.5, y0], [x0 - d * 1.5, y0],
+             [x0 + d, y0 + d], [x0 - d, y0 + d], [x0 + d, y0 - d], [x0 - d, y0 - d]);
+    // near an edge: slide the whole name back inside
+    const cl = Math.min(Math.max(x0, 4), W - 4 - w);
+    if (cl !== x0) c.splice(1, 0, [cl, y0], [cl, y0 + 12], [cl, y0 - 12]);
+    const b = place(c, w, 10);
+    Object.assign(b, {name: a.L.name, kind: "text"}); taken.push(b); a.box = b;
+  }
+
+  // depth contours (feet); a depth label only goes where it covers no name
   ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 0.8;
-  ctx.font = "10px -apple-system,system-ui,sans-serif"; ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.font = FONT_DEPTH; ctx.fillStyle = "rgba(255,255,255,0.55)";
   const placed = [];
   for (const c of D.contours) {
     let best = null;
@@ -354,54 +432,49 @@ function drawOverlay() {
       ctx.stroke();
       if (!best || L.length > best.length) best = L;
     }
-    if (best) {
-      const m = 2 * Math.floor(best.length / 4);
-      const x = lx(best[m]), y = ly(best[m+1]);
-      if (x > 14 && x < G.W - 40 && y > 12 && y < G.H - 6 &&
-          placed.every(p => Math.hypot(p[0] - x, p[1] - y) > 45)) {
-        ctx.fillText(c.ft + " ft", x + 2, y - 2); placed.push([x, y]);
+    if (!best) continue;
+    const txt = c.ft + " ft", w = ctx.measureText(txt).width;
+    for (const f of [0.25, 0.5, 0.75, 0.12, 0.38, 0.62, 0.88]) {      // a few spots along the line
+      const m = 2 * Math.floor(best.length / 2 * f), x = lx(best[m]), y = ly(best[m+1]);
+      const b = {x0: x + 2, y0: y - 11, x1: x + 2 + w, y1: y + 1};
+      if (inside(b) && !hit(b, 3) && placed.every(p => Math.hypot(p[0] - x, p[1] - y) > 45)) {
+        ctx.fillText(txt, x + 2, y - 2); placed.push([x, y]); taken.push(b); break;
       }
     }
   }
-  // place labels
+
+  // draw markers and names on top
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 3;
   for (const L of D.labels) {
+    if (L.kind !== "buoy") continue;
     const x = lx(L.lon), y = ly(L.lat);
-    if (x < 0 || y < 0 || x > G.W || y > G.H) continue;
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.85)"; ctx.shadowBlur = 3;
-    if (L.kind === "buoy") {                       // navigation buoy: small magenta dot (not in the speed colours), no label
-      ctx.shadowBlur = 0;
-      ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7);
-      ctx.fillStyle = "#ff2bd6"; ctx.fill();
-    } else if (L.kind === "ref" || L.kind === "spot") {
-      ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      if (L.kind === "ref") star(ctx, x, y, 7, 3); else ctx.arc(x, y, 3.5, 0, 7);
-      ctx.fill(); ctx.stroke();
-      ctx.font = "600 13px -apple-system,system-ui,sans-serif";
-      const tw = ctx.measureText(L.name).width;
-      const tx = x + 8 + tw > G.W ? x - 8 - tw : x + 8;
-      ctx.fillText(L.name, tx, y + 14);
-    } else {
-      ctx.font = "italic 12px -apple-system,system-ui,sans-serif";
-      ctx.fillStyle = L.kind === "land" ? "#ece5c8" : "rgba(255,255,255,0.9)";
-      ctx.textAlign = "center"; ctx.fillText(L.name, x, y);
-    }
-    ctx.restore();
+    ctx.save(); ctx.shadowBlur = 0;                 // navigation buoy: small magenta dot, no label
+    ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7);
+    ctx.fillStyle = "#ff2bd6"; ctx.fill(); ctx.restore();
   }
+  for (const p of pts) {
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (p.L.kind === "ref") star(ctx, p.x, p.y, 7, 3); else ctx.arc(p.x, p.y, 3.5, 0, 7);
+    ctx.fill(); ctx.stroke();
+    ctx.font = FONT_PT; ctx.fillText(p.L.name, p.box.x0, p.box.y1 - 3);
+  }
+  ctx.font = FONT_AREA;
+  for (const a of areas) {
+    ctx.fillStyle = a.L.kind === "land" ? "#ece5c8" : "rgba(255,255,255,0.9)";
+    ctx.fillText(a.L.name, a.box.x0, a.box.y1 - 3);
+  }
+  ctx.restore();
+  G.labelBoxes = taken.filter(b => b.name);       // kept for checking placement
+
   // scale bar
-  const mPerPx = (D.box[1] - D.box[0]) * D.k * 111320 / G.W;
-  const opts = [[152.4, "500 ft"], [304.8, "1000 ft"], [402.3, "¼ mi"], [804.7, "½ mi"], [1609.3, "1 mi"], [3218.7, "2 mi"]];
-  let pick = opts[0];
-  for (const o of opts) if (o[0] / mPerPx <= G.W * 0.28) pick = o;
-  const len = pick[0] / mPerPx, x0 = 12, y0 = G.H - 14;
   ctx.save(); ctx.shadowColor = "#000"; ctx.shadowBlur = 3;
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + len, y0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + sLen, sy); ctx.stroke();
   ctx.fillStyle = "#fff"; ctx.font = "11px -apple-system,system-ui,sans-serif";
-  ctx.fillText(pick[1], x0, y0 - 6);
+  ctx.fillText(pick[1], sx, sy - 6);
   // north arrow
-  const nx = G.W - 18, ny = 30;
   ctx.beginPath(); ctx.moveTo(nx, ny - 14); ctx.lineTo(nx - 6, ny); ctx.lineTo(nx + 6, ny); ctx.closePath(); ctx.fill();
   ctx.textAlign = "center"; ctx.fillText("N", nx, ny + 13);
   ctx.restore();

@@ -15,10 +15,11 @@ html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-
 header .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 h1{font-size:19px;margin:0}
 #updated{color:var(--dim);font-size:12px;text-align:right}
-nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 8px}
+nav{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);justify-content:start;gap:5px 6px;padding:7px 0 5px;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}
+nav.more{-webkit-mask-image:linear-gradient(to right,#000 84%,transparent);mask-image:linear-gradient(to right,#000 84%,transparent)}
 nav::-webkit-scrollbar{display:none}
 nav button,.seg button,.days button{flex:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px}
-nav button{padding:6px 11px;font-size:13.5px}
+nav button{padding:6px 11px;font-size:13.5px;white-space:nowrap}
 nav button.on,.seg button.on,.days button.on{background:#e3e8ee;color:#101418;border-color:#e3e8ee;font-weight:600}
 #clock{font-size:22px;font-weight:700;margin:2px 0 6px;font-variant-numeric:tabular-nums}
 #mapwrap{position:relative;width:100%;border-radius:10px;overflow:hidden;background:var(--land);touch-action:manipulation}
@@ -120,6 +121,7 @@ async function init() {
     b.onclick = () => { location.hash = r.id; };
     nav.appendChild(b);
   }
+  nav.addEventListener("scroll", navFade, {passive: true});
   window.addEventListener("hashchange", () => loadRegion(currentId()));
   await loadRegion(currentId());
   requestAnimationFrame(loop);
@@ -129,9 +131,20 @@ function currentId() {
   return META.regions.some(r => r.id === h) ? h : META.regions[0].id;
 }
 
+// location buttons: two rows that swipe sideways; keep the chosen one in view
+function showRegionButton(id) {
+  const nav = $("regions"), b = [...nav.children].find(x => x.dataset.id === id);
+  if (b) nav.scrollLeft = b.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
+  navFade();
+}
+function navFade() {
+  const nav = $("regions");
+  nav.classList.toggle("more", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+}
 async function loadRegion(id) {
   $("loading").style.display = "flex";
   for (const b of $("regions").children) b.classList.toggle("on", b.dataset.id === id);
+  showRegionButton(id);
   const d = await (await fetch(`data/${id}.json?v=${META.stamp}`)).json();
   d.lonA = dec(d.lon, Float32Array); d.latA = dec(d.lat, Float32Array);
   d.trisA = dec(d.tris, Uint32Array);

@@ -85,7 +85,7 @@ const MS_TO_KN = 1.943844;
 
 let META = null, D = null, TURBO = [];
 // Flow palette: deep blue (slack) -> cyan -> green -> yellow -> orange -> red (fast)
-const STOPS = [[0,[46,64,160]],[0.18,[52,120,214]],[0.36,[40,190,205]],[0.52,[70,210,130]],
+const STOPS = [[0,[78,104,214]],[0.18,[64,136,226]],[0.36,[40,190,205]],[0.52,[70,210,130]],
                [0.68,[214,224,72]],[0.84,[246,160,58]],[1,[232,64,52]]];
 const NCOL = 24;
 const PAL = [];          // [r,g,b] per bucket
@@ -95,7 +95,7 @@ for (let i = 0; i < NCOL; i++) {
   const [f0, c0] = STOPS[k - 1], [f1, c1] = STOPS[k], w = (f - f0) / (f1 - f0);
   PAL.push(c0.map((c, j) => Math.round(c + (c1[j] - c) * w)));
 }
-const PALCSS = PAL.map((c, i) => `rgba(${c[0]},${c[1]},${c[2]},${(0.55 + 0.45 * i / (NCOL - 1)).toFixed(2)})`);
+const PALCSS = PAL.map((c, i) => `rgba(${c[0]},${c[1]},${c[2]},${(0.72 + 0.28 * i / (NCOL - 1)).toFixed(2)})`);
 let tCur = Date.now() / 1000, playing = false, rate = 30;   // rate: model minutes per second
 let G = null;          // geometry for current size
 let probe = null;      // {x, y} css px
@@ -369,16 +369,17 @@ function stepParticles(dt) {
     G.age[i] += dt;
     const v = vel(x, y);
     if (!v || G.age[i] > G.life[i]) { spawn(i, false); continue; }
-    // screen speed grows with current speed (slightly compressed), so fast water
-    // draws long lines and slack water short ones; midpoint step keeps curves smooth
+    // screen speed grows with current speed (compressed), with a floor so slow water
+    // still draws short visible strokes in its true direction (colour gives the
+    // actual speed); only truly still water draws nothing. Midpoint step = smooth curves.
     const sp = Math.hypot(v[0], v[1]);
-    const g = sp > 1e-6 ? k * Math.pow(sp, 0.75) / sp : 0;
+    const g = sp > 0.003 ? k * Math.pow(sp + 0.06, 0.6) / sp : 0;
     const mx = x + v[0] * g * 0.5, my = y - v[1] * g * 0.5;
     const vm = vel(mx, my) || v;
     const nx = x + vm[0] * g, ny = y - vm[1] * g;
     if (nx < 0 || ny < 0 || nx > G.W || ny > G.H) { spawn(i, false); continue; }
     const c = Math.min(NCOL - 1, (Math.min(1, sp * sk) * NCOL) | 0);
-    if (Math.abs(nx - x) + Math.abs(ny - y) > 0.12) {        // still water: no dot
+    if (g > 0) {
       const p = G.paths[c]; p.moveTo(x, y); p.lineTo(nx, ny);
     }
     G.x[i] = nx; G.y[i] = ny;
@@ -396,7 +397,6 @@ function drawOverlay() {
   const W = G.W, H = G.H;
   const FONT_PT = "600 13px -apple-system,system-ui,sans-serif";      // point names (star / dot)
   const FONT_AREA = "italic 12px -apple-system,system-ui,sans-serif"; // bays, islands, towns
-  const FONT_DEPTH = "10px -apple-system,system-ui,sans-serif";
   // Everything placed so far; a label only goes where it touches none of these.
   const taken = [];
   const hit = (b, pad) => taken.some(o => b.x0 - pad < o.x1 && o.x0 < b.x1 + pad && b.y0 - pad < o.y1 && o.y0 < b.y1 + pad);
@@ -469,32 +469,6 @@ function drawOverlay() {
     if (cl !== x0) c.splice(1, 0, [cl, y0], [cl, y0 + 12], [cl, y0 - 12]);
     const b = place(c, w, 10);
     Object.assign(b, {name: a.L.name, kind: "text"}); taken.push(b); a.box = b;
-  }
-
-  // depth contours (feet); a depth label only goes where it covers no name
-  ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 0.8;
-  ctx.font = FONT_DEPTH; ctx.fillStyle = "rgba(255,255,255,0.55)";
-  const placed = [];
-  for (const c of D.contours) {
-    let best = null;
-    for (const L of c.lines) {
-      ctx.beginPath();
-      for (let i = 0; i < L.length; i += 2) {
-        const x = lx(L[i]), y = ly(L[i+1]);
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-      if (!best || L.length > best.length) best = L;
-    }
-    if (!best) continue;
-    const txt = c.ft + " ft", w = ctx.measureText(txt).width;
-    for (const f of [0.25, 0.5, 0.75, 0.12, 0.38, 0.62, 0.88]) {      // a few spots along the line
-      const m = 2 * Math.floor(best.length / 2 * f), x = lx(best[m]), y = ly(best[m+1]);
-      const b = {x0: x + 2, y0: y - 11, x1: x + 2 + w, y1: y + 1};
-      if (inside(b) && !hit(b, 3) && placed.every(p => Math.hypot(p[0] - x, p[1] - y) > 45)) {
-        ctx.fillText(txt, x + 2, y - 2); placed.push([x, y]); taken.push(b); break;
-      }
-    }
   }
 
   // draw markers and names on top

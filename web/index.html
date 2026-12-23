@@ -342,7 +342,6 @@ function drawOverlay() {
   const W = G.W, H = G.H;
   const FONT_PT = "600 13px -apple-system,system-ui,sans-serif";      // point names (star / dot)
   const FONT_AREA = "italic 12px -apple-system,system-ui,sans-serif"; // bays, islands, towns
-  const FONT_DEPTH = "10px -apple-system,system-ui,sans-serif";
   // Everything placed so far; a label only goes where it touches none of these.
   const taken = [];
   const hit = (b, pad) => taken.some(o => b.x0 - pad < o.x1 && o.x0 < b.x1 + pad && b.y0 - pad < o.y1 && o.y0 < b.y1 + pad);
@@ -415,32 +414,6 @@ function drawOverlay() {
     if (cl !== x0) c.splice(1, 0, [cl, y0], [cl, y0 + 12], [cl, y0 - 12]);
     const b = place(c, w, 10);
     Object.assign(b, {name: a.L.name, kind: "text"}); taken.push(b); a.box = b;
-  }
-
-  // depth contours (feet); a depth label only goes where it covers no name
-  ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 0.8;
-  ctx.font = FONT_DEPTH; ctx.fillStyle = "rgba(255,255,255,0.55)";
-  const placed = [];
-  for (const c of D.contours) {
-    let best = null;
-    for (const L of c.lines) {
-      ctx.beginPath();
-      for (let i = 0; i < L.length; i += 2) {
-        const x = lx(L[i]), y = ly(L[i+1]);
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-      if (!best || L.length > best.length) best = L;
-    }
-    if (!best) continue;
-    const txt = c.ft + " ft", w = ctx.measureText(txt).width;
-    for (const f of [0.25, 0.5, 0.75, 0.12, 0.38, 0.62, 0.88]) {      // a few spots along the line
-      const m = 2 * Math.floor(best.length / 2 * f), x = lx(best[m]), y = ly(best[m+1]);
-      const b = {x0: x + 2, y0: y - 11, x1: x + 2 + w, y1: y + 1};
-      if (inside(b) && !hit(b, 3) && placed.every(p => Math.hypot(p[0] - x, p[1] - y) > 45)) {
-        ctx.fillText(txt, x + 2, y - 2); placed.push([x, y]); taken.push(b); break;
-      }
-    }
   }
 
   // draw markers and names on top

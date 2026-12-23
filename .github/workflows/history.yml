@@ -1,0 +1,79 @@
+name: Build a past date
+
+# Run from the Actions tab ("Run workflow"): builds the currents for a past period and
+# saves it to the `history` branch, where the viewer's Date button loads it from.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "First day to show, YYYY-MM-DD (Seattle time), e.g. 2025-03-04"
+        required: true
+      days:
+        description: "How many days (1-4)"
+        required: false
+        default: "3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: history          # one at a time; later requests wait their turn
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      DATE: ${{ inputs.date }}
+      DAYS: ${{ inputs.days }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the date
+        run: |
+          python3 - <<'PY'
+          import os, sys, datetime as dt
+          d = os.environ["DATE"].strip()
+          try:
+              day = dt.date.fromisoformat(d)
+          except ValueError:
+              sys.exit(f"'{d}' isn't a date like 2025-03-04")
+          if day < dt.date(2024, 9, 9) or day >= dt.date.today():
+              sys.exit("Pick a day from 2024-09-09 up to yesterday")
+          if not os.environ["DAYS"].strip().isdigit():
+              sys.exit("days must be a number 1-4")
+          PY
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install numpy matplotlib netCDF4 tzdata
+      - name: Reuse chart depth lines from the main build, if cached
+        uses: actions/cache/restore@v4
+        with:
+          path: chart_depths.json
+          key: chart-depths-none
+          restore-keys: chart-depths-v1-
+      - name: Build the past period
+        run: python build_data.py --date "$DATE" --days "$DAYS" --out hist_out
+      - name: Save to the history branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin history 2>/dev/null; then
+            git worktree add hb FETCH_HEAD
+            cd hb && git checkout -B history
+          else
+            git worktree add --detach hb
+            cd hb && git checkout --orphan history && git rm -rfq . && git clean -fdq
+          fi
+          rm -rf "$DATE" && mkdir -p "$DATE" && cp -r ../hist_out/data "$DATE/"
+          # list of built dates for the viewer's calendar
+          python3 - <<'PY'
+          import json, os, re
+          dates = sorted(d for d in os.listdir(".") if re.fullmatch(r"\d{4}-\d\d-\d\d", d))
+          json.dump({"dates": dates}, open("index.json", "w"))
+          print("dates on the history branch:", len(dates))
+          PY
+          git add -A
+          git commit -qm "Past period from $DATE ($DAYS days)"
+          git push origin history

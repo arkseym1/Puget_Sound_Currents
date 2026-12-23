@@ -13,7 +13,12 @@ The browser interpolates between the hourly model outputs and animates the
 flow, so the page is small and smooth.
 
     python build_data.py                     # today 5 AM to end of the latest forecast
+    python build_data.py --date 2025-03-04 --days 3 --out hist   # a past period (nowcasts)
     python build_data.py --files f1.nc ...   # local SSCOFS files (testing)
+
+Past dates (--date) use the model's nowcast for each hour, from midnight Seattle time
+on that date, and write only the data (no viewer page); the "Build a past date"
+workflow publishes them to the `history` branch, where the viewer's Date button finds them.
 """
 import argparse
 import base64
@@ -21,7 +26,7 @@ import json
 import os
 import shutil
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import matplotlib
@@ -86,11 +91,42 @@ def main():
     ap.add_argument("--start-hour", type=int, default=5, help="local hour today to start (default 5)")
     ap.add_argument("--source", choices=["auto", "dap", "s3"], default="auto")
     ap.add_argument("--files", nargs="+", help="local SSCOFS fields files instead of NOAA")
+    ap.add_argument("--date", help="past period: first day, YYYY-MM-DD (Seattle time)")
+    ap.add_argument("--days", type=int, default=3, help="past period length in days (1-4)")
     a = ap.parse_args()
+    hist = None
+    if a.date:
+        hist = datetime.strptime(a.date, "%Y-%m-%d").replace(tzinfo=S.LOCAL_TZ)   # rejects anything else
+        a.days = max(1, min(4, a.days))
+        if hist.date() < datetime(2024, 9, 9).date():
+            raise SystemExit("SSCOFS started on 2024-09-09 - no model data before that.")
 
     if a.files:
         sources = [(os.path.basename(p), "local", p) for p in a.files]
         run_note = "local files"
+    elif hist:
+        loc = S.Locator(a.source)
+        plan = []
+        t = hist.astimezone(timezone.utc)
+        for _ in range(a.days * 24):
+            # nowcast: smallest cycle at or after t; n006 is the cycle time itself
+            c = t.replace(minute=0, second=0, microsecond=0)
+            while c.hour not in S.CYCLES:
+                c += timedelta(hours=1)
+            plan.append((t, (c, "n", 6 - int((c - t).total_seconds() // 3600))))
+            t += timedelta(hours=1)
+        print(f"Past period: {a.days} day(s) from {hist:%a %b %d %Y} (Seattle time), {len(plan)} hours")
+        sources = []
+        for t, (c, kind, hh) in plan:
+            hit = loc.find(c, kind, hh)
+            if hit:
+                sources.append((S.fname(c, kind, hh), hit[0], hit[1]))
+            else:
+                print("  missing", S.fname(c, kind, hh))
+        if len(sources) < 0.5 * len(plan):
+            raise SystemExit(f"Only {len(sources)} of {len(plan)} hours are in NOAA's archive for that "
+                             "period (it keeps about the last 2 years, a few days behind).")
+        run_note = f"nowcast, past period from {hist:%Y-%m-%d}"
     else:
         now = datetime.now(S.LOCAL_TZ)
         start = now.replace(hour=a.start_hour, minute=0, second=0, microsecond=0)
@@ -233,7 +269,11 @@ def main():
     stamp = datetime.now(timezone.utc)
     with open(os.path.join(ddir, "regions.json"), "w") as f:
         json.dump({"regions": regions_index, "turbo": turbo, "run": run_note,
-                   "updated": int(stamp.timestamp()), "stamp": stamp.strftime("%Y%m%d%H%M")}, f)
+                   "updated": int(stamp.timestamp()), "stamp": stamp.strftime("%Y%m%d%H%M"),
+                   **({"historyDate": a.date, "days": a.days} if hist else {})}, f)
+    if hist:
+        print(f"Built past period {a.date}: {len(regions_index)} areas, {len(epochs)} hours")
+        return
     shutil.copy(os.path.join(HERE, "web", "index.html"), os.path.join(a.out, "index.html"))
     shutil.copy(os.path.join(HERE, "web", "flow.html"), os.path.join(a.out, "flow.html"))   # old address -> main page
     print(f"Built {len(regions_index)} areas, {len(epochs)} hours")

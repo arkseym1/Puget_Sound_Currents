@@ -23,6 +23,12 @@ between model hours in the browser, so time moves smoothly.
 - **Depth lines from NOAA charts**: the model-derived depth contours and their numbers were
   removed (they were misleading, e.g. near the West Point flats). Faint, unlabelled depth
   lines now come from NOAA's nautical charts, refreshed monthly.
+- **Past dates**: a Date button (right of the day buttons) opens a calendar back to
+  2024-09-09. Picking a past date loads that 3-day period. The first time a date is used it
+  has to be built: run the **Build a past date** workflow from the Actions tab with that date
+  (about 15–30 minutes). It is saved on the `history` branch and loads straight away after that.
+- **Compact location buttons**: two rows that swipe sideways, about 40% of the old height,
+  so the tide chart fits on an iPhone screen.
 - **West Point Lighted Buoy 1**: a small magenta dot at its USCG Light List position
   (47-39-36.696N 122-26-28.375W) on the West Point and West Point–Golden Gardens maps.
 
@@ -37,6 +43,9 @@ between model hours in the browser, so time moves smoothly.
 - `sscofs_westpoint.py` – shared SSCOFS access, area definitions (`REGIONS`), and a
   standalone renderer for still images / GIFs (see the top of the file)
 - `.github/workflows/currents.yml` – the schedule
+- `.github/workflows/history.yml` – "Build a past date": `build_data.py --date YYYY-MM-DD`
+  (model nowcasts from NOAA's archive, which keeps about the last 2 years) saved to the
+  `history` branch, with `index.json` listing the built dates
 
 To add an area: add it to `REGIONS` in `sscofs_westpoint.py` and to `SITE_REGIONS`
 in `build_data.py`.

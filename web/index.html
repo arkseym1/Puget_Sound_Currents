@@ -29,7 +29,30 @@ nav button.on,.seg button.on,.days button.on{background:#e3e8ee;color:#101418;bo
 #probeDot{position:absolute;display:none;pointer-events:none;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000}
 .legend{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:12px;color:var(--dim)}
 #cBar{flex:1;height:10px;border-radius:5px}
-.days{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px;scrollbar-width:none}
+.daysrow{display:flex;align-items:center;gap:6px;margin:10px 0 4px}
+.days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+#dateBtn{flex:none;background:var(--panel);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600}
+#histBar{display:none;align-items:center;justify-content:space-between;gap:8px;background:#3a2f12;border:1px solid #6b5520;color:#ffe08a;border-radius:10px;padding:7px 10px;margin:0 0 8px;font-size:13.5px}
+#histBar button{background:var(--accent);color:#101418;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600}
+#cal{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
+#cal .sheet{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 14px max(16px,env(safe-area-inset-bottom))}
+@media (min-width:500px){#cal{align-items:center}#cal .sheet{border-radius:16px}}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.calhead b{font-size:16px;flex:1;text-align:center}
+.calhead button,.calfoot button{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;min-width:38px;height:36px;font:inherit;font-size:15px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calgrid .wd{font-size:11px;color:var(--dim);padding:2px 0}
+.calgrid button{position:relative;height:40px;border-radius:8px;border:1px solid transparent;background:var(--bg);color:var(--text);font:inherit;font-size:15px}
+.calgrid button:disabled{opacity:.25}
+.calgrid button.built::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
+.calgrid button.today{border-color:var(--blue)}
+.calgrid button.sel{background:#e3e8ee;color:#101418;font-weight:700}
+.calnote{font-size:12.5px;color:var(--dim);margin:10px 2px 0}
+.calfoot{display:flex;gap:8px;margin-top:10px}
+.calfoot button{flex:1;padding:0 10px}
+#calMsg{display:none;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.45}
+#calMsg a{color:var(--accent);font-weight:600}
+#calMsg code{background:#000;padding:1px 5px;border-radius:4px;color:#fff}
 .ctl{display:flex;align-items:center;gap:10px;margin:8px 0}
 #play{width:48px;height:40px;border-radius:10px;border:0;background:var(--accent);color:#101418;font-size:18px;font-weight:700}
 #now{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:0 12px;font:inherit}
@@ -46,6 +69,7 @@ input[type=range]{flex:1;accent-color:var(--accent);height:30px}
     <div class="top"><h1>Puget Sound Currents</h1><span id="updated"></span></div>
     <nav id="regions"></nav>
   </header>
+  <div id="histBar"><span id="histText"></span><button id="histLive">Back to live</button></div>
   <div id="clock">&nbsp;</div>
   <div id="mapwrap">
     <canvas id="cSpeed"></canvas><canvas id="cPart"></canvas><canvas id="cOver"></canvas>
@@ -53,7 +77,7 @@ input[type=range]{flex:1;accent-color:var(--accent);height:30px}
     <div id="loading">Loading…</div>
   </div>
   <div class="legend"><span>0</span><canvas id="cBar"></canvas><span id="vmax"></span><span>kn</span></div>
-  <div class="days" id="days"></div>
+  <div class="daysrow"><div class="days" id="days"></div><button id="dateBtn">Date</button></div>
   <div class="ctl">
     <button id="play" aria-label="Play">&#9654;</button>
     <input type="range" id="slider" min="0" max="1" step="300" value="0" aria-label="Time">
@@ -70,6 +94,19 @@ input[type=range]{flex:1;accent-color:var(--accent);height:30px}
     Water level is on the model's datum, not tide-table MLLW. <span id="run"></span>
     Model guidance only &ndash; not for navigation.</p>
 </div>
+<div id="cal" role="dialog" aria-label="Pick a date">
+  <div class="sheet">
+    <div class="calhead">
+      <button id="calPY" aria-label="Previous year">&laquo;</button><button id="calPM" aria-label="Previous month">&lsaquo;</button>
+      <b id="calTitle"></b>
+      <button id="calNM" aria-label="Next month">&rsaquo;</button><button id="calNY" aria-label="Next year">&raquo;</button>
+    </div>
+    <div class="calgrid" id="calGrid"></div>
+    <div class="calnote">Dots mark past dates already built (they load straight away). Model history starts Sep 9, 2024.</div>
+    <div id="calMsg"></div>
+    <div class="calfoot"><button id="calLive">Today (live)</button><button id="calClose">Close</button></div>
+  </div>
+</div>
 <script>
 "use strict";
 const TZ = "America/Los_Angeles";
@@ -83,6 +120,14 @@ const COMPASS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW",
 const MS_TO_KN = 1.943844;
 
 let META = null, D = null, TURBO = [];
+// Past dates live on the repo's `history` branch (built by the "Build a past date" workflow)
+const REPO = "arkseym1/puget_sound_currents";
+const HIST_BASE = `https://raw.githubusercontent.com/${REPO}/history/`;
+const HIST_RUN = `https://github.com/${REPO}/actions/workflows/history.yml`;
+const FIRST_DAY = "2024-09-09";
+let BASE = "";               // "" = live data next to the page, else a history folder URL
+let histDate = null;         // "YYYY-MM-DD" when viewing a past period
+let builtDates = null;       // Set of dates on the history branch
 // Flow palette: deep blue (slack) -> cyan -> green -> yellow -> orange -> red (fast)
 const STOPS = [[0,[78,104,214]],[0.18,[64,136,226]],[0.36,[40,190,205]],[0.52,[70,210,130]],
                [0.68,[214,224,72]],[0.84,[246,160,58]],[1,[232,64,52]]];
@@ -109,11 +154,33 @@ const hourNum = t => +fmtHour.format(new Date(t * 1000)) % 24;
 const dayKey = t => fmtKey.format(new Date(t * 1000));
 
 // ---------------------------------------------------------------- loading
-async function init() {
-  META = await (await fetch("data/regions.json?v=" + Date.now())).json();
-  TURBO = PAL.map(c => `rgb(${c[0]},${c[1]},${c[2]})`);
-  $("updated").textContent = "Updated " + fmtUpd.format(new Date(META.updated * 1000));
+async function loadMeta() {
+  const r = await fetch(BASE + "data/regions.json?v=" + Date.now(), {cache: "no-store"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  META = await r.json();
+  if (histDate) {
+    const d0 = new Date(histDate + "T12:00:00");
+    $("updated").textContent = "Past period";
+    $("histText").textContent = "Viewing the past: " + d0.toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", year: "numeric"});
+    $("histBar").style.display = "flex";
+  } else {
+    $("updated").textContent = "Updated " + fmtUpd.format(new Date(META.updated * 1000));
+    $("histBar").style.display = "none";
+  }
   $("run").textContent = "(" + META.run + ")";
+}
+async function init() {
+  const q = new URLSearchParams(location.search).get("date");
+  if (q && /^\d{4}-\d\d-\d\d$/.test(q)) { histDate = q; BASE = HIST_BASE + q + "/"; }
+  try { await loadMeta(); }
+  catch (e) {                                  // that date isn't built (yet): fall back to live
+    if (!histDate) throw e;
+    const want = histDate; histDate = null; BASE = "";
+    history.replaceState(null, "", location.pathname + location.hash);
+    await loadMeta();
+    setTimeout(() => openCal(want, true), 300);
+  }
+  TURBO = PAL.map(c => `rgb(${c[0]},${c[1]},${c[2]})`);
   const nav = $("regions");
   for (const r of META.regions) {
     const b = document.createElement("button");
@@ -145,7 +212,7 @@ async function loadRegion(id) {
   $("loading").style.display = "flex";
   for (const b of $("regions").children) b.classList.toggle("on", b.dataset.id === id);
   showRegionButton(id);
-  const d = await (await fetch(`data/${id}.json?v=${META.stamp}`)).json();
+  const d = await (await fetch(`${BASE}data/${id}.json?v=${META.stamp}`)).json();
   d.lonA = dec(d.lon, Float32Array); d.latA = dec(d.lat, Float32Array);
   d.trisA = dec(d.tris, Uint32Array);
   d.U = d.u.map(s => dec(s, Int16Array)); d.V = d.v.map(s => dec(s, Int16Array));
@@ -156,6 +223,8 @@ async function loadRegion(id) {
   D = d; fieldCache.clear(); probe = null;
   const s = $("slider");
   s.min = d.times[0]; s.max = d.times[d.times.length - 1];
+  if (histDate && !(tCur >= d.times[0] && tCur <= d.times[d.times.length - 1]))
+    tCur = d.times.find(t => hourNum(t) >= 7) ?? d.times[0];
   tCur = clampT(tCur);
   $("vmax").textContent = d.vmax;
   buildDays();
@@ -592,10 +661,12 @@ function buildDays() {
   const today = dayKey(Date.now() / 1000);
   const tomorrow = dayKey(Date.now() / 1000 + 86400);
   for (const k of keys) {
+    if (D.times.filter(t => dayKey(t) === k).length < 2) continue;
     const first = D.times.find(t => dayKey(t) === k && hourNum(t) >= 7) ?? D.times.find(t => dayKey(t) === k);
     const b = document.createElement("button");
     b.dataset.key = k;
-    b.textContent = k === today ? "Today" : k === tomorrow ? "Tomorrow" : fmtWk.format(new Date(first * 1000));
+    b.textContent = histDate ? new Date(first * 1000).toLocaleDateString("en-US", {timeZone: TZ, weekday: "short", month: "short", day: "numeric"})
+      : k === today ? "Today" : k === tomorrow ? "Tomorrow" : fmtWk.format(new Date(first * 1000));
     b.onclick = () => { setTime(first); };
     box.appendChild(b);
   }
@@ -652,7 +723,88 @@ $("play").onclick = () => {
   if (!playing && tCur >= D.times[D.times.length - 1]) tCur = D.times[0];
   setPlaying(!playing);
 };
-$("now").onclick = () => setTime(Date.now() / 1000);
+$("now").onclick = () => { if (histDate) goLive(); else setTime(Date.now() / 1000); };
+
+// ---------------------------------------------------------------- date picker
+const pad2 = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const todayYmd = () => fmtKey.format(new Date());          // Seattle date
+let calView = null;                                         // first of the month shown
+function goLive() { location.href = location.pathname + location.hash; }
+function goDate(d) { location.href = location.pathname + "?date=" + d + location.hash; }
+async function loadBuilt() {
+  try {
+    const r = await fetch(HIST_BASE + "index.json?v=" + Date.now(), {cache: "no-store"});
+    builtDates = new Set(r.ok ? (await r.json()).dates : []);
+  } catch (e) { builtDates = new Set(); }
+}
+function openCal(focus, notBuilt) {
+  const f = focus || histDate || todayYmd();
+  calView = new Date(+f.slice(0, 4), +f.slice(5, 7) - 1, 1);
+  $("cal").style.display = "flex";
+  $("calMsg").style.display = "none";
+  drawCal();
+  if (!builtDates) loadBuilt().then(drawCal);
+  if (notBuilt) showNotBuilt(focus);
+}
+function drawCal() {
+  const y = calView.getFullYear(), m = calView.getMonth();
+  $("calTitle").textContent = calView.toLocaleDateString("en-US", {month: "long", year: "numeric"});
+  const g = $("calGrid"); g.innerHTML = "";
+  for (const w of ["S", "M", "T", "W", "T", "F", "S"]) g.insertAdjacentHTML("beforeend", `<div class="wd">${w}</div>`);
+  for (let i = 0; i < new Date(y, m, 1).getDay(); i++) g.appendChild(document.createElement("div"));
+  const today = todayYmd(), days = new Date(y, m + 1, 0).getDate();
+  for (let d = 1; d <= days; d++) {
+    const k = ymd(new Date(y, m, d)), b = document.createElement("button");
+    b.textContent = d;
+    b.disabled = k < FIRST_DAY || k > today;
+    if (builtDates && builtDates.has(k)) b.classList.add("built");
+    if (k === today) b.classList.add("today");
+    if (k === histDate) b.classList.add("sel");
+    b.onclick = () => pickDate(k);
+    g.appendChild(b);
+  }
+  $("calPM").disabled = ymd(new Date(y, m, 0)) < FIRST_DAY;
+  $("calPY").disabled = ymd(new Date(y, m, 0)) < FIRST_DAY;
+  $("calNM").disabled = ymd(new Date(y, m + 1, 1)) > today;
+  $("calNY").disabled = ymd(new Date(y, m + 1, 1)) > today;
+}
+function moveCal(months) {
+  const y = calView.getFullYear(), m = calView.getMonth() + months;
+  let v = new Date(y, m, 1);
+  const first = new Date(+FIRST_DAY.slice(0, 4), +FIRST_DAY.slice(5, 7) - 1, 1);
+  const t = todayYmd(), last = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, 1);
+  if (v < first) v = first; if (v > last) v = last;
+  calView = v; drawCal();
+}
+async function pickDate(k) {
+  if (k === todayYmd()) { if (histDate) goLive(); else { $("cal").style.display = "none"; setTime(Date.now() / 1000); } return; }
+  // in the live data already? (it starts early this morning)
+  if (!histDate && D && D.times.some(t => dayKey(t) === k)) {
+    $("cal").style.display = "none";
+    setTime(D.times.find(t => dayKey(t) === k && hourNum(t) >= 7) ?? D.times.find(t => dayKey(t) === k));
+    return;
+  }
+  const r = await fetch(HIST_BASE + k + "/data/regions.json?v=" + Date.now(), {cache: "no-store"}).catch(() => null);
+  if (r && r.ok) { goDate(k); return; }
+  showNotBuilt(k);
+}
+function showNotBuilt(k) {
+  const box = $("calMsg");
+  box.innerHTML = `<b>${k}</b> hasn't been built yet. To build it (takes about 15&ndash;30 min):<br>
+    1. Open <a href="${HIST_RUN}" target="_blank" rel="noopener">Build a past date</a> on GitHub<br>
+    2. Tap <b>Run workflow</b>, enter <code>${k}</code> as the date (copied for you), tap <b>Run workflow</b><br>
+    3. When it shows a green tick, come back and pick the date again.`;
+  box.style.display = "block";
+  try { navigator.clipboard && navigator.clipboard.writeText(k).catch(() => {}); } catch (e) {}
+}
+$("dateBtn").onclick = () => openCal();
+$("histLive").onclick = goLive;
+$("calLive").onclick = () => { if (histDate) goLive(); else { $("cal").style.display = "none"; setTime(Date.now() / 1000); } };
+$("calClose").onclick = () => { $("cal").style.display = "none"; };
+$("cal").addEventListener("click", e => { if (e.target === $("cal")) $("cal").style.display = "none"; });
+$("calPM").onclick = () => moveCal(-1); $("calNM").onclick = () => moveCal(1);
+$("calPY").onclick = () => moveCal(-12); $("calNY").onclick = () => moveCal(12);
 $("slider").addEventListener("input", e => setTime(+e.target.value));
 for (const b of document.querySelectorAll(".seg button")) {
   b.onclick = () => {

@@ -25,6 +25,10 @@ between model hours in the browser, so time moves smoothly.
   lines now come from NOAA's nautical charts, refreshed monthly.
 - **Compact location buttons**: two rows that swipe sideways, about 40% of the old height,
   so the tide chart fits on an iPhone screen.
+- **Tide chart from NOAA predictions**: each map's tide chart now shows NOAA's tide prediction
+  for the nearest tide station (feet above MLLW, the tide-table zero), in 6-minute steps. It used
+  to show the model's water level at the mesh point nearest the map's star, which flattened low
+  tides wherever that point dries out (e.g. the Jetty Island flats).
 - **West Point Lighted Buoy 1**: a small magenta dot at its USCG Light List position
   (47-39-36.696N 122-26-28.375W) on the West Point and West Point–Golden Gardens maps.
 
@@ -36,6 +40,10 @@ between model hours in the browser, so time moves smoothly.
 - `chart_depths.py` – depth lines from NOAA's nautical charts (ENC, layer DEPCNT), rebuilt
   about once a month in the GitHub build (needs GDAL's ogr2ogr). Where a detailed harbour
   chart overlaps a broader one, the detailed chart's lines are used.
+- `tides.py` – NOAA tide predictions for each map's chart: the station list (nearest first,
+  with backups) and the fetch. Harmonic stations give 6-minute values; for subordinate
+  stations (high/low only) the curve between highs and lows is the standard cosine shape.
+  If NOAA can't be reached the chart falls back to the model's water level.
 - `sscofs_westpoint.py` – shared SSCOFS access, area definitions (`REGIONS`), and a
   standalone renderer for still images / GIFs (see the top of the file)
 - `.github/workflows/currents.yml` – the schedule

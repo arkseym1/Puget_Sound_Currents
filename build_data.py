@@ -30,6 +30,7 @@ import matplotlib.pyplot as plt
 import matplotlib.tri as mtri
 
 import sscofs_westpoint as S
+import tides
 
 SITE_REGIONS = [  # (area id in sscofs_westpoint.REGIONS, tab name)
     ("westpoint", "West Point"),
@@ -78,6 +79,17 @@ def depth_contours(g):
             out.append({"ft": ft, "lines": lines})
     plt.close(fig)
     return out
+
+
+def tide_for(rid, epochs):
+    """NOAA tide prediction for the map's tide chart; None (model level used) if unavailable."""
+    if os.environ.get("NO_NOAA_TIDES"):
+        return None
+    try:
+        return tides.series(rid, epochs[0], epochs[-1])
+    except Exception as e:                       # never let the tide chart stop the update
+        print(f"  tide {rid}: error {e}")
+        return None
 
 
 def main():
@@ -218,7 +230,8 @@ def main():
             "tris": b64(g.tris.astype("<u4").ravel()),
             "uvScale": UV_SCALE, "times": epochs,
             "u": q(d["u"]), "v": q(d["v"]),
-            "zetaFt": [round(d["z"][k] * S.M_TO_FT, 2) for k in keep],
+            "zetaFt": [round(d["z"][k] * S.M_TO_FT, 2) for k in keep],   # model level (fallback)
+            "tide": tide_for(rid, epochs),                                 # NOAA predictions, ft MLLW
             "depthLines": chart_lines.get(rid, []),   # NOAA chart depth contours (no labels)
             "meshMedianM": round(g.med_edge_m),
         }
